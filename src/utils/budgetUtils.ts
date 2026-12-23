@@ -14,9 +14,11 @@ export const calculateEffectiveBudget = (budget: Pick<Budget, 'monthlyAmount' | 
   return budget.monthlyAmount + Math.min(0, budget.historicalBalance);
 };
 
-// 计算跨月后的历史结余：累计上月历史结余与上月最终剩余预算
-export const calculateNextHistoricalBalance = (budget: Pick<Budget, 'historicalBalance' | 'remaining'>): number => {
-  return budget.historicalBalance + budget.remaining;
+// 每年 1 月只沿用基础预算，上一年的盈余和超支都不结转。
+export const getMonthlyBalances = (month: string, lastMonthBalance: number, historicalBalance: number) => {
+  return month.endsWith('-01')
+    ? { lastMonthBalance: 0, historicalBalance: 0 }
+    : { lastMonthBalance, historicalBalance };
 };
 
 // 计算剩余预算
@@ -36,18 +38,18 @@ export const shouldUpdateBudget = (currentMonth: string): boolean => {
 };
 
 // 更新预算状态（跨月时）
-export const updateBudgetForNewMonth = (oldBudget: Budget, monthlyAmount: number): Budget => {
-  const newMonth = getCurrentMonth();
-  const lastMonthBalance = oldBudget.remaining;
-  const historicalBalance = calculateNextHistoricalBalance(oldBudget);
-  
+export const updateBudgetForNewMonth = (
+  oldBudget: Pick<Budget, 'remaining' | 'historicalBalance'>,
+  monthlyAmount: number,
+  currentMonth = getCurrentMonth()
+): Budget => {
+  const balances = getMonthlyBalances(currentMonth, oldBudget.remaining, oldBudget.historicalBalance + oldBudget.remaining);
   return {
     monthlyAmount,
-    currentMonth: newMonth,
-    remaining: monthlyAmount + Math.min(0, historicalBalance),
+    currentMonth,
+    remaining: calculateEffectiveBudget({ monthlyAmount, historicalBalance: balances.historicalBalance }),
     spent: 0,
-    lastMonthBalance,
-    historicalBalance
+    ...balances
   };
 };
 

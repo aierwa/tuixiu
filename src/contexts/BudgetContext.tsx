@@ -7,7 +7,7 @@ import {
   calculateMonthlySpent, 
   calculateEffectiveBudget,
   calculateRemainingBudget,
-  calculateNextHistoricalBalance,
+  getMonthlyBalances,
   updateBudgetForNewMonth, 
   shouldUpdateBudget
 } from '../utils/budgetUtils';
@@ -32,24 +32,21 @@ const initialState: AppState = {
 const budgetReducer = (state: AppState, action: Action): AppState => {
   switch (action.type) {
     case 'SET_BUDGET': {
-      const nextBudget: Budget = {
-        ...state.budget,
-        monthlyAmount: action.payload.monthlyAmount,
-        lastMonthBalance: action.payload.lastMonthBalance,
-        historicalBalance: action.payload.historicalBalance,
-        currentMonth: action.payload.currentMonth ?? getCurrentMonth(),
-        spent: action.payload.spent ?? state.budget.spent,
-        remaining: 0
+      const { monthlyAmount, lastMonthBalance, historicalBalance, currentMonth = getCurrentMonth(),
+        spent = state.budget.spent, remaining } = action.payload;
+      const nextBudget = {
+        monthlyAmount,
+        currentMonth,
+        spent,
+        remaining: 0,
+        ...getMonthlyBalances(currentMonth, lastMonthBalance, historicalBalance)
       };
 
-      return {
-        ...state,
-        budget: {
-          ...nextBudget,
-          // 从数据库加载时保留已核算的 remaining；手动修改预算时重新计算。
-          remaining: action.payload.remaining ?? calculateRemainingBudget(nextBudget, nextBudget.spent)
-        }
-      };
+      // 已有的 1 月记录可能扣过上年超支，清零后按当月支出重算。
+      nextBudget.remaining = remaining !== undefined && nextBudget.historicalBalance === historicalBalance
+        ? remaining
+        : calculateRemainingBudget(nextBudget, spent);
+      return { ...state, budget: nextBudget };
     }
 
     case 'SET_EXPENSES': {
@@ -268,38 +265,34 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       } else if (ledger && !budgetError) {
         console.log('Creating new budget at:', new Date().toISOString(), 'currentMonth:', currentMonth);
         
-        // 查询上个月的预算记录，获取结余
+        // 1 月仍需读取 12 月的基础预算。
         const lastMonth = new Date();
-        lastMonth.setMonth(lastMonth.getMonth() - 1);
-        const lastMonthStr = formatMonth(lastMonth); // 格式：YYYY-MM
-        
-        const { data: lastMonthBudgets } = await supabase
-          .from('budgets')
-          .select('monthly_amount, remaining, last_month_balance, historical_balance')
-          .eq('ledger_id', ledgerId)
-          .eq('current_month', lastMonthStr)
-          .single();
-        
-        // 累计上月结余：正数历史累加，负数仅滚动 remaining
-        const lastMonthBalance = lastMonthBudgets?.remaining ?? 0;
-        const historicalBalance = lastMonthBudgets
-          ? calculateNextHistoricalBalance({
-              historicalBalance: lastMonthBudgets.historical_balance ?? 0,
-              remaining: lastMonthBudgets.remaining ?? 0
-            })
-          : 0;
-        console.log('Last month balance:', lastMonthBalance, 'for month:', lastMonthStr);
-        
-        // 如果没有当月预算记录，创建新的预算记录
-        const monthlyAmount = lastMonthBudgets?.monthly_amount ?? ledger.default_monthly_budget;
+        lastMonth.setMonth(lastMonth.getMonth() - 1, 1);
+        const lastMonthStr = formatMonth(lastMonth);
+
+        const loadMonthlyBudget = async () => {
+          const { data: previous } = await supabase
+            .from('budgets')
+            .select('monthly_amount, remaining, historical_balance')
+            .eq('ledger_id', ledgerId)
+            .eq('current_month', lastMonthStr)
+            .single();
+
+          return updateBudgetForNewMonth({
+            remaining: previous?.remaining ?? 0,
+            historicalBalance: previous?.historical_balance ?? 0
+          }, previous?.monthly_amount ?? ledger.default_monthly_budget, currentMonth);
+        };
+
+        const nextBudget = await loadMonthlyBudget();
         const newBudget = {
           ledger_id: ledgerId,
-          monthly_amount: monthlyAmount,
+          monthly_amount: nextBudget.monthlyAmount,
           current_month: currentMonth,
-          remaining: monthlyAmount + Math.min(0, historicalBalance),
+          remaining: nextBudget.remaining,
           spent: 0,
-          last_month_balance: lastMonthBalance,
-          historical_balance: historicalBalance
+          last_month_balance: nextBudget.lastMonthBalance,
+          historical_balance: nextBudget.historicalBalance
         };
 
         // 保存到数据库
@@ -325,39 +318,8 @@ export const BudgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           // 如果创建失败，弹窗错误提示
           console.error('创建预算记录失败:', createError);
           alert('创建预算记录失败: ' + (createError?.message || '未知错误'));
-          // 即使创建失败，也使用默认预算更新本地状态，确保用户可以正常使用
-          // 重新查询上月结余（如果前面查询失败）
-          const lastMonth = new Date();
-          lastMonth.setMonth(lastMonth.getMonth() - 1);
-          const lastMonthStr = formatMonth(lastMonth);
-          
-          const { data: lastMonthBudgets } = await supabase
-            .from('budgets')
-            .select('monthly_amount, remaining, last_month_balance, historical_balance')
-            .eq('ledger_id', ledgerId)
-            .eq('current_month', lastMonthStr)
-            .single();
-          
-          const lastMonthBalance = lastMonthBudgets?.remaining ?? 0;
-          const historicalBalance = lastMonthBudgets
-            ? calculateNextHistoricalBalance({
-                historicalBalance: lastMonthBudgets.historical_balance ?? 0,
-                remaining: lastMonthBudgets.remaining ?? 0
-              })
-            : 0;
-          
-          const monthlyAmount = lastMonthBudgets?.monthly_amount ?? ledger.default_monthly_budget;
-          dispatch({
-            type: 'SET_BUDGET',
-            payload: {
-              monthlyAmount,
-              lastMonthBalance,
-              historicalBalance,
-              currentMonth,
-              spent: 0,
-              remaining: monthlyAmount + Math.min(0, historicalBalance)
-            }
-          });
+          // 重试上月查询，使用同一结转规则生成本地预算。
+          dispatch({ type: 'SET_BUDGET', payload: await loadMonthlyBudget() });
         }
       }
 
