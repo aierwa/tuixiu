@@ -1,19 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Sortable from 'sortablejs';
 import { useBudget } from '../contexts/BudgetContext';
+import { Money } from './Interface';
+import { CalendarDays, Check, Grip } from 'lucide-react';
 import { getCurrentDate } from '../utils/dateUtils';
+import { format, parseISO } from 'date-fns';
 import { supabase } from '../lib/supabase';
 import { getTopFrequencyRecords, addFrequencyRecord, FrequencyRecord } from '../utils/frequencyUtils';
 
 interface ExpenseFormProps {
   onClose: () => void;
+  initialDate: string;
 }
 
-const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
+const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose, initialDate }) => {
   const { state, dispatch } = useBudget();
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
-  const [date, setDate] = useState(getCurrentDate());
+  const [date, setDate] = useState(initialDate);
   // 排序仅保存在本机，按账本和记账人隔离；新标签排在已有顺序之后。
   const orderKey = `expense-tag-order:${state.ledger?.id}:${state.currentBookkeeper?.id ?? 'guest'}`;
   const [order, setOrder] = useState<string[]>(() => {
@@ -62,9 +66,9 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
 
   // 加载高频记录
   useEffect(() => {
-    const records = getTopFrequencyRecords();
+    const records = getTopFrequencyRecords().filter(record => state.tags.some(t => t.id === record.tagId));
     setFrequencyRecords(records);
-  }, []);
+  }, [state.tags]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,12 +119,6 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
         addFrequencyRecord(selectedTag.id, selectedTag.name, selectedTag.color, expenseAmount);
       }
 
-      // 重置表单并关闭弹窗
-      setAmount('');
-      setNote('');
-      setDate(getCurrentDate());
-      setTag(tags[0]?.id || '');
-      setOutsideBudget(false);
       onClose();
     } catch (error) {
       console.error('添加支出失败:', error);
@@ -130,62 +128,22 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
     }
   };
 
-  const dayOfMonth =
-    date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? parseInt(date.slice(8, 10), 10) : null;
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <div className="flex gap-2 items-stretch">
-          <input
-            type="number"
-            id="amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="flex-1 min-w-0 px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-lg"
-            placeholder="请输入金额"
-            min="0.01"
-            step="0.01"
-            required
-          />
-          <div className="relative shrink-0 w-11 h-11 rounded-lg border border-gray-300 bg-white shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-blue-500 focus-within:ring-offset-0 hover:border-gray-400 transition-colors">
-            <input
-              type="date"
-              id="expense-date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              aria-label="选择日期"
-              className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
-              style={{ fontSize: 16 }}
-            />
-            <div
-              className="pointer-events-none absolute inset-0 flex items-center justify-center"
-              aria-hidden
-            >
-              <svg
-                className="absolute left-1 right-1 top-1.5 h-7 w-7 text-gray-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={1.75}
-                aria-hidden
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span className="relative z-10 mt-2.5 text-sm font-bold text-gray-800 tabular-nums leading-none">
-                {dayOfMonth ?? '—'}
-              </span>
-            </div>
-          </div>
-        </div>
+    <form onSubmit={handleSubmit} className="entry-form stack">
+      <div className="row payment">
+        <span>¥</span>
+        <input type="number" id="amount" inputMode="decimal" value={amount} aria-label="支出金额"
+          onChange={e => setAmount(e.target.value)} placeholder="0.00" min="0.01" step="0.01" required />
+        <label className="date-picker">
+          <CalendarDays size={16} />{date === getCurrentDate() ? '今天' : date && format(parseISO(date), 'yy/MM/dd')}
+          <input type="date" id="expense-date" value={date} onChange={e => setDate(e.target.value)} required aria-label="选择日期" />
+        </label>
       </div>
-      
       {/* 高频填写记录 */}
       {frequencyRecords.length > 0 && (
-        <div className="mt-3">
+        <div className="frequent">
           <p className="text-xs text-gray-500 mb-2">快捷填写</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2 overflow-x-auto whitespace-nowrap">
             {frequencyRecords.map((record, index) => (
               <button
                 key={index}
@@ -198,7 +156,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
                 style={{ backgroundColor: record.tagColor }}
               >
                 <span>{record.tagName}</span>
-                <span className="text-gray-700">¥{record.amount.toFixed(2)}</span>
+                <span className="text-gray-700"><Money value={record.amount} /></span>
               </button>
             ))}
           </div>
@@ -206,35 +164,8 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
       )}
       
       <div>
-        <label htmlFor="expense-note" className="block text-xs text-gray-500 mb-0.5">
-          备注
-        </label>
-        <textarea
-          id="expense-note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="选填"
-          maxLength={500}
-          rows={1}
-          className="w-full min-h-[1.75rem] max-h-16 px-2 py-1 text-xs leading-tight border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none placeholder:text-gray-400 overflow-y-auto"
-        />
-        {quickNotes.length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-            {quickNotes.map(text => (
-              <button key={text} type="button" onClick={() => setNote(text)}
-                className={`rounded-full px-3 py-1.5 text-xs break-all ${note === text ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700'}`}>
-                {text}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          标签
-        </label>
-        <div ref={grid} className="grid grid-cols-3 gap-1.5 select-none" onContextMenu={e => e.preventDefault()}>
+        <div className="row mb-2"><strong>标签</strong><span className="subtle flex items-center gap-1"><Grip size={14} />长按排序</span></div>
+        <div ref={grid} className="tag-grid grid grid-cols-3 gap-2 select-none" onContextMenu={e => e.preventDefault()}>
           {tags.map((t) => (
             <button
               key={t.id}
@@ -242,8 +173,8 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
               aria-pressed={tag === t.id}
               type="button"
               onClick={() => setTag(t.id)}
-              className={`min-h-0 min-w-0 px-2 py-1.5 rounded-lg text-sm transition-colors border-2 ${tag === t.id ? 'border-indigo-500' : 'border-transparent'}`}
-              style={{ backgroundColor: t.color, WebkitTouchCallout: 'none' }}
+              className={`min-w-0 ${tag === t.id ? 'chosen' : ''}`}
+              style={{ backgroundColor: tag === t.id ? t.color : `color-mix(in srgb, ${t.color} 48%, white)`, WebkitTouchCallout: 'none' }}
             >
               <span className="block truncate text-center leading-tight">{t.name}</span>
             </button>
@@ -251,22 +182,44 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
         </div>
       </div>
 
+      <div>
+        <label htmlFor="expense-note" className="block font-semibold mb-2">
+          备注
+        </label>
+        <textarea
+          id="expense-note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="写点备注（选填）"
+          maxLength={500}
+          rows={1}
+          className="control resize-none"
+        />
+        {quickNotes.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+            {quickNotes.map(text => (
+              <button key={text} type="button" onClick={() => setNote(text)}
+                className={`rounded-full px-3 py-1.5 text-xs break-all ${note === text ? 'bg-teal-800 text-white' : 'bg-teal-50 text-teal-900'}`}>
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {!tag && <p className="subtle">请先在「标签」中添加支出类别。</p>}
       <label className="flex items-center gap-2.5 cursor-pointer select-none">
         <input
           type="checkbox"
           checked={outsideBudget}
           onChange={(e) => setOutsideBudget(e.target.checked)}
-          className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+          className="h-4 w-4 rounded border-gray-300 accent-teal-800 focus:ring-indigo-500"
         />
-        <span className="text-sm text-gray-700">预算外支出（不计入本月预算）</span>
+        <span className="text-sm text-gray-700">预算外支出 <small className="subtle">不计入本月预算</small></span>
       </label>
       
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full px-4 py-3 bg-black text-white rounded-lg hover:bg-gray-800 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-gray-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-lg font-medium"
-      >
-        {isSubmitting ? '添加中...' : '添加支出'}
+      <button className="primary" type="submit" disabled={isSubmitting || !tag || !amount}>
+        <Check size={18} />{isSubmitting ? '保存中…' : '保存支出'}
       </button>
     </form>
   );

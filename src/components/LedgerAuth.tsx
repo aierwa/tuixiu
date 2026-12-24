@@ -65,13 +65,14 @@ const LedgerAuth: React.FC<LedgerAuthProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="bg-white rounded-lg shadow-md p-8 max-w-md w-full">
-        <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">记账应用</h2>
-        <h3 className="text-lg text-center text-gray-600 mb-8">请输入账本信息</h3>
-        
+    <div className="entry">
+      <div className="panel gate">
+        <div className="gate-art"><img src="/tuixiu/mark.svg" alt="" /></div>
+        <h1>好好记账，按时退休</h1>
+        <p>登录你的家庭账本</p>
+
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-4">
+          <div role="alert" className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-4">
             {error}
           </div>
         )}
@@ -91,7 +92,7 @@ const LedgerAuth: React.FC<LedgerAuthProps> = ({ onSuccess }) => {
               value={ledgerName}
               onChange={(e) => setLedgerName(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="control"
               placeholder="请输入账本名称"
             />
           </div>
@@ -107,7 +108,7 @@ const LedgerAuth: React.FC<LedgerAuthProps> = ({ onSuccess }) => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="control"
               placeholder="请输入密码"
             />
           </div>
@@ -115,9 +116,9 @@ const LedgerAuth: React.FC<LedgerAuthProps> = ({ onSuccess }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-md transition duration-200 ease-in-out disabled:opacity-50"
+            className="primary"
           >
-            {loading ? '验证中...' : '登录'}
+            {loading ? '验证中…' : '进入账本'}
           </button>
         </form>
       </div>

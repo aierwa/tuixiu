@@ -11,12 +11,14 @@
     "deploy": "gh-pages -d dist"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
     "@supabase/supabase-js": "^2.100.1",
     "@types/bcryptjs": "^2.4.6",
     "axios": "^1.14.0",
     "bcryptjs": "^3.0.3",
     "crypto-js": "^4.2.0",
     "date-fns": "^3.6.0",
+    "lucide-react": "^1.96.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "sortablejs": "^1.15.7"

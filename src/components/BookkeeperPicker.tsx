@@ -58,13 +58,14 @@ const BookkeeperPicker: React.FC<BookkeeperPickerProps> = ({ ledgerId, onSelecte
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="bg-white rounded-lg shadow-md p-8 max-w-md w-full">
-        <h2 className="text-xl font-bold text-center text-gray-800 mb-2">选择记账人</h2>
-        <p className="text-sm text-center text-gray-500 mb-6">进入账本前请选择本次记账使用的身份</p>
+    <div className="entry">
+      <div className="panel gate">
+        <div className="gate-art"><img src="/tuixiu/mark.svg" alt="" /></div>
+        <h1>今天谁来记账？</h1>
+        <p>选择记账人，之后可以在设置里切换。</p>
 
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-4 text-sm">
+          <div role="alert" className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-4 text-sm">
             {error}
           </div>
         )}
@@ -77,27 +78,18 @@ const BookkeeperPicker: React.FC<BookkeeperPickerProps> = ({ ledgerId, onSelecte
           </p>
         ) : (
           <>
-            <label htmlFor="bookkeeper" className="block text-gray-700 text-sm font-medium mb-2">
-              记账人
-            </label>
-            <select
-              id="bookkeeper"
-              value={selectedId}
-              onChange={(e) => setSelectedId(e.target.value)}
-              className="w-full px-3 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800 bg-white mb-6"
-            >
-              <option value="">请选择</option>
-              {list.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
+            <div className="people mb-5">
+              {list.map(b => (
+                <button key={b.id} aria-pressed={selectedId === b.id} onClick={() => setSelectedId(b.id)}>
+                  <span>{b.name.slice(0, 1).toUpperCase()}</span>{b.name}
+                </button>
               ))}
-            </select>
+            </div>
             <button
               type="button"
               onClick={handleConfirm}
               disabled={!selectedId}
-              className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-md transition duration-200 ease-in-out disabled:opacity-50"
+              className="primary"
             >
               进入应用
             </button>

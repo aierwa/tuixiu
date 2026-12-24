@@ -1,158 +1,99 @@
-import React, { useState } from 'react';
-import ExpenseDetails from './ExpenseDetails';
+import { useState } from 'react';
+import { endOfMonth, format, parseISO, subMonths } from 'date-fns';
+import { ArrowUpRight, CalendarRange, ChevronRight, ReceiptText } from 'lucide-react';
 import { useBudget } from '../contexts/BudgetContext';
-import { startOfMonth, endOfMonth, format } from 'date-fns';
+import ExpenseDetails from './ExpenseDetails';
+import { Money } from './Interface';
+import { formatMonth, formatDate } from '../utils/dateUtils';
 
-
-const ExpenseList: React.FC = () => {
+export default function ExpenseList() {
   const { state } = useBudget();
-  
-  // 设置默认日期范围为当月
   const today = new Date();
-  const defaultStartDate = format(startOfMonth(today), 'yyyy-MM-dd');
-  const defaultEndDate = format(endOfMonth(today), 'yyyy-MM-dd');
-  
-  // 日期范围状态
-  const [startDate, setStartDate] = useState(defaultStartDate);
-  const [endDate, setEndDate] = useState(defaultEndDate);
-
-  // null 表示全部类别，未选择时关闭明细。
+  const month = formatMonth(today);
+  const last = formatMonth(subMonths(today, 1));
+  const ranges = [['本月', month, month], ['上月', last, last], ['今年', month.slice(0, 4) + '-01', month]];
+  const [[start, end], setRange] = useState([month, month]);
   const [selection, setSelection] = useState<string | null>();
+  const startDate = start + '-01';
+  const endDate = formatDate(endOfMonth(parseISO(end + '-01')));
+  const expenses = state.expenses.filter(e => e.date >= startDate && e.date <= endDate);
 
-  // 过滤出日期范围内的支出记录
-  const filteredExpenses = state.expenses.filter(expense => {
-    const expenseDate = new Date(expense.date);
-    return expenseDate >= new Date(startDate) && expenseDate <= new Date(endDate);
+  // 总支出包括预算外，分类、占比与明细使用同一批记录。
+  const groups = new Map<string, { amount: number; outside: number }>();
+  let total = 0, outside = 0;
+  for (const e of expenses) {
+    const group = groups.get(e.tag) ?? { amount: 0, outside: 0 };
+    group.amount += e.amount;
+    total += e.amount;
+    if (e.outside_budget) {
+      group.outside += e.amount;
+      outside += e.amount;
+    }
+    groups.set(e.tag, group);
+  }
+  const categories = [...groups].sort((a, b) => b[1].amount - a[1].amount).map(([tag, group]) => ({
+    tag, ...group, color: state.tags.find(t => t.name === tag)?.color ?? '#bdcbd1',
+    percent: total ? group.amount / total * 100 : 0
+  }));
+  let offset = 0;
+  const slices = categories.map(c => {
+    const start = offset;
+    offset += c.percent;
+    return `${c.color} ${start}% ${offset}%`;
   });
 
-  // 按标签分组：全额与预算外金额（总支出含预算外；小字展示预算外部分）
-  const { expensesByTag, outsideByTag } = filteredExpenses.reduce(
-    (acc, expense) => {
-      if (!acc.expensesByTag[expense.tag]) acc.expensesByTag[expense.tag] = 0;
-      acc.expensesByTag[expense.tag] += expense.amount;
-      if (expense.outside_budget) {
-        if (!acc.outsideByTag[expense.tag]) acc.outsideByTag[expense.tag] = 0;
-        acc.outsideByTag[expense.tag] += expense.amount;
-      }
-      return acc;
-    },
-    {
-      expensesByTag: {} as Record<string, number>,
-      outsideByTag: {} as Record<string, number>
-    }
-  );
-
-  // 转换为数组并按金额降序排序
-  const sortedTagExpenses = Object.entries(expensesByTag)
-    .map(([tag, amount]) => ({ tag, amount }))
-    .sort((a, b) => b.amount - a.amount);
-
-  // 计算总支出（含预算外）
-  const totalExpense = Object.values(expensesByTag).reduce((sum, amount) => sum + amount, 0);
-  const totalOutsideExpense = Object.values(outsideByTag).reduce((sum, n) => sum + n, 0);
-
   return (
-    <div className="bg-white rounded-xl shadow-md p-4 sm:p-6 transition-all duration-300 hover:shadow-lg">
-      <div className="flex items-center justify-center mb-6 gap-2">
-        <input
-          type="month"
-          value={startDate.substring(0, 7)}
-          onChange={(e) => setStartDate(`${e.target.value}-01`)}
-          className="min-w-0 flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        <span className="text-gray-600">至</span>
-        <input
-          type="month"
-          value={endDate.substring(0, 7)}
-          onChange={(e) => {
-            // 获取所选月份的最后一天
-            const year = parseInt(e.target.value.substring(0, 4));
-            const month = parseInt(e.target.value.substring(5, 7)) - 1;
-            const lastDay = new Date(year, month + 1, 0).getDate();
-            setEndDate(`${e.target.value}-${lastDay.toString().padStart(2, '0')}`);
-          }}
-          className="min-w-0 flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
-      
-      {sortedTagExpenses.length === 0 ? (
-        <div className="text-center text-gray-600 py-12">
-          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-4 text-gray-400">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <p>所选期间暂无支出记录</p>
-          <p className="text-sm mt-2">添加您的第一笔支出吧！</p>
+    <section className="analysis">
+      <div className="row page-title"><h1>支出统计</h1>
+        <div className="switches">
+          {ranges.map(([text, from, to]) => <button key={text} aria-pressed={start === from && end === to}
+            onClick={() => setRange([from, to])}>{text}</button>)}
         </div>
-      ) : (
-        <div className="space-y-4">
-          {/* 总支出 */}
-          <button type="button" onClick={() => setSelection(null)} className="w-full text-left p-3 bg-gray-50 rounded-lg active:bg-blue-50">
-            <span className="flex justify-between items-baseline gap-3">
-              <span className="min-w-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                <span className="text-lg font-medium text-gray-800">总支出</span>
-                {totalOutsideExpense > 0 && (
-                  <span className="text-xs text-gray-500 font-normal">含预算外<span className="expense-currency">¥</span>{Math.round(totalOutsideExpense)}</span>
-                )}
-              </span>
-              <span className="text-2xl font-bold text-gray-800 shrink-0 tabular-nums">
-                <span className="expense-currency">¥</span>{Math.round(totalExpense)} <span aria-hidden="true" className="text-slate-400 font-normal">›</span>
-              </span>
+      </div>
+      <div className="analysis-grid">
+        <div className="stack">
+          <div className="period panel">
+            <CalendarRange size={18} />
+            <label>{format(parseISO(startDate), 'yyyy 年 M 月')}
+              <input type="month" value={start} aria-label="起始月份" onChange={({ target: { value } }) => {
+                if (value) setRange([value, value > end ? value : end]);
+              }} />
+            </label>
+            <span>至</span>
+            <label>{format(parseISO(endDate), 'yyyy 年 M 月')}
+              <input type="month" value={end} aria-label="结束月份" onChange={({ target: { value } }) => {
+                if (value) setRange([value < start ? value : start, value]);
+              }} />
+            </label>
+          </div>
+          <button className="summary" disabled={!expenses.length} onClick={() => setSelection(null)}>
+            <span>总支出 <ArrowUpRight size={16} /></span>
+            <Money value={total} />
+            <span className="summary-info">{outside ? <>含预算外 <Money value={outside} /></> : expenses.length ? '全部计入预算' : '暂无记录'}</span>
+            <span className="donut" style={{ background: slices.length ? `conic-gradient(${slices.join(',')})` : '#527872' }}>
+              <span>{expenses.length} 笔</span>
             </span>
           </button>
-          
-          {/* 按标签分组的支出 */}
-          <div className="space-y-2">
-            {sortedTagExpenses.map(({ tag, amount }) => {
-              // 查找标签对应的颜色
-              const tagInfo = state.tags.find(t => t.name === tag);
-              const tagColor = tagInfo?.color || '#E5E7EB';
-              // 计算百分比
-              const percentage = totalExpense > 0 ? (amount / totalExpense) * 100 : 0;
-              const outsideForTag = outsideByTag[tag] ?? 0;
-              
-              return (
-                <button
-                  type="button"
-                  key={tag}
-                  onClick={() => setSelection(tag)}
-                  className="flex items-center justify-between w-full text-left active:scale-[.98] p-3 rounded-lg transition-all duration-300 relative overflow-hidden"
-                  style={{ 
-                    background: `linear-gradient(to right, ${tagColor} ${percentage}%, #F3F4F6 ${percentage}%)`
-                  }}
-                >
-                  <span className="min-w-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 relative z-10 pr-2">
-                    <span className="font-medium text-gray-800">{tag}</span>
-                    {outsideForTag > 0 && (
-                      <span className="text-[11px] text-gray-700 font-normal">含预算外<span className="expense-currency">¥</span>{Math.round(outsideForTag)}</span>
-                    )}
-                  </span>
-                  <span className="flex items-center gap-2 sm:gap-3 shrink-0 relative z-10 tabular-nums">
-                    <span className="font-bold text-gray-800 whitespace-nowrap"><span className="expense-currency">¥</span>{Math.round(amount)}</span>
-                    <span className="text-sm text-gray-600 whitespace-nowrap">
-                      ({Math.round(percentage)}%)
-                    </span>
-                    <span aria-hidden="true" className="text-slate-500 text-lg">›</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </div>
-      )}
-      {selection !== undefined && (
-        <ExpenseDetails
-          category={selection}
-          tags={state.tags}
-          expenses={selection === null ? filteredExpenses : filteredExpenses.filter(item => item.tag === selection)}
-          startDate={startDate}
-          endDate={endDate}
-          onClose={() => setSelection(undefined)}
-        />
-      )}
-    </div>
+        <section className="panel categories">
+          <div className="row"><h2>支出去向</h2><small className="subtle">{categories.length} 个分类</small></div>
+          {!expenses.length && <div className="empty"><ReceiptText />这段时间还没有支出</div>}
+          {categories.map(c => (
+            <button className="category" key={c.tag} onClick={() => setSelection(c.tag)}>
+              <span className="row">
+                <span className="tag-label" style={{ backgroundColor: `color-mix(in srgb, ${c.color} 50%, white)` }}>{c.tag}</span>
+                <span className="subtle">{Math.round(c.percent)}%</span>
+                <Money value={c.amount} /><ChevronRight size={16} />
+              </span>
+              <span className="track"><span style={{ width: c.percent + '%', background: c.color }} /></span>
+              {c.outside > 0 && <span className="subtle">含预算外 <Money value={c.outside} /></span>}
+            </button>
+          ))}
+        </section>
+      </div>
+      {selection !== undefined && <ExpenseDetails category={selection} tags={state.tags}
+        expenses={selection === null ? expenses : expenses.filter(item => item.tag === selection)}
+        startDate={startDate} endDate={endDate} onClose={() => setSelection(undefined)} />}
+    </section>
   );
-};
-
-export default ExpenseList;
+}

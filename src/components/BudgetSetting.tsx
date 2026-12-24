@@ -5,6 +5,9 @@ import type { Bookkeeper } from '../types';
 import { calculateEffectiveBudget } from '../utils/budgetUtils';
 import { setStoredBookkeeper } from '../utils/bookkeeperStorage';
 
+import { Check, Pencil, Users, Wallet } from 'lucide-react';
+import { Money } from './Interface';
+
 const BudgetSetting: React.FC = () => {
   const { state, dispatch } = useBudget();
   const [budgetAmount, setBudgetAmount] = useState(state.budget.monthlyAmount.toString());
@@ -114,81 +117,54 @@ const BudgetSetting: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-    <div className="bg-white rounded-xl shadow-md p-6 transition-all duration-300 hover:shadow-lg">
-      <h2 className="text-xl font-bold mb-4 text-gray-800">记账人</h2>
-      <p className="text-sm text-gray-600 mb-3">切换后新添加的支出将记在该身份下。</p>
-      <div className="flex flex-col gap-3">
-        <select
-          value={bkSelectId}
-          onChange={(e) => setBkSelectId(e.target.value)}
-          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800 bg-white"
-        >
-          <option value="">请选择</option>
-          {bookkeepers.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={handleSaveBookkeeper}
-          disabled={bkSaving || !bkSelectId}
-          className="w-full sm:w-auto px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
-        >
-          {bkSaving ? '保存中…' : '保存记账人'}
-        </button>
-      </div>
-    </div>
-
-    <div className="bg-white rounded-xl shadow-md p-6 transition-all duration-300 hover:shadow-lg">
-      <h2 className="text-xl font-bold mb-4 text-gray-800">预算设置</h2>
-      {isEditing ? (
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <input
-            type="number"
-            value={budgetAmount}
-            onChange={(e) => setBudgetAmount(e.target.value)}
-            className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300"
-            min="0"
-            step="100"
-            placeholder="请输入月度预算"
-          />
-          <div className="flex gap-2 w-full sm:w-auto">
-            <button
-              onClick={handleSave}
-              className="flex-1 px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              保存
-            </button>
-            <button
-              onClick={() => {
-                setIsEditing(false);
-                setBudgetAmount(state.budget.monthlyAmount.toString());
-              }}
-              className="flex-1 px-4 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-gray-400"
-            >
-              取消
-            </button>
+    <section>
+      <div className="row page-title"><h1>账本设置</h1><span className="subtle truncate">{state.ledger?.name}</span></div>
+      <div className="preferences">
+        <section className="panel stack">
+          <h2><Users size={20} />记账人</h2>
+          <div className="people">
+            {bookkeepers.map(person => (
+              <button key={person.id} aria-pressed={person.id === bkSelectId} onClick={() => setBkSelectId(person.id)}>
+                <span>{person.name.slice(0, 1).toUpperCase()}</span>{person.name}
+                {person.id === bkSelectId && <Check size={17} />}
+              </button>
+            ))}
           </div>
-        </div>
-      ) : (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-sm text-gray-600">月度预算</p>
-            <p className="text-2xl font-bold text-gray-800">¥{state.budget.monthlyAmount.toFixed(2)}</p>
-          </div>
-          <button
-            onClick={() => setIsEditing(true)}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            修改
+          <p className="subtle">切换后，新支出会记在所选身份下。</p>
+          <button className="primary" onClick={handleSaveBookkeeper}
+            disabled={bkSaving || !bkSelectId || bkSelectId === state.currentBookkeeper?.id}>
+            {bkSelectId === state.currentBookkeeper?.id ? '当前记账人' : '切换记账人'}
           </button>
-        </div>
-      )}
-    </div>
-    </div>
+        </section>
+        <section className="panel stack">
+          <h2><Wallet size={20} />月度预算</h2>
+          {isEditing ? (
+            <form className="stack" onSubmit={e => { e.preventDefault(); handleSave(); }}>
+              <label className="field">基础预算
+                <input type="number" inputMode="decimal" required min="0.01" step="0.01" value={budgetAmount}
+                  onChange={e => setBudgetAmount(e.target.value)} />
+              </label>
+              <div className="actions">
+                <button type="button" className="secondary" onClick={() => {
+                  setIsEditing(false);
+                  setBudgetAmount(String(state.budget.monthlyAmount));
+                }}>取消</button>
+                <button className="primary">保存预算</button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <div className="info">
+                <div className="row">基础预算<Money value={state.budget.monthlyAmount} /></div>
+                <div className="row">历史结余<Money value={state.budget.historicalBalance} /></div>
+                <div className="row">本月总预算<Money value={calculateEffectiveBudget(state.budget)} /></div>
+              </div>
+              <button className="secondary" onClick={() => setIsEditing(true)}><Pencil size={16} />修改预算</button>
+            </>
+          )}
+        </section>
+      </div>
+    </section>
   );
 };
 

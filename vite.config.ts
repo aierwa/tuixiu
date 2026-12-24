@@ -8,37 +8,22 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg', 'logo.png'],
       manifest: {
-        name: '退休应用',
-        short_name: '退休',
-        description: '基于 React + TypeScript + Tailwind CSS 开发的移动端退休应用',
-        theme_color: '#ffffff',
+        name: '按时退休 · 家庭账本',
+        short_name: '按时退休',
+        description: '好好记账，按时退休',
+        theme_color: '#f5f7f4',
         start_url: '/tuixiu/',
         display: 'standalone',
-        background_color: '#ffffff',
+        background_color: '#f5f7f4',
         scope: '/tuixiu/',
         icons: [
-          {
-            src: '/tuixiu/logo.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: '/tuixiu/logo.png',
-            sizes: '512x512',
-            type: 'image/png',
-          },
-          {
-            src: '/tuixiu/logo.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable',
-          },
+          { src: '/tuixiu/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/tuixiu/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       },
     })
   ],
