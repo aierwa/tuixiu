@@ -1,0 +1,103 @@
+<svg id="still" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390" preserveAspectRatio="none">
+  <style>
+    #still:target * { animation: none; }
+    @media (prefers-reduced-motion: no-preference) {
+      /* 横向航行、船身起伏和尾波分别计时，打开页面时船已在航行。 */
+      .boat { animation: sail 14s ease-in-out -6s infinite alternate; }
+      .hull { transform-origin: 424px 266px; animation: rock 3.6s ease-in-out infinite; }
+      .wake { animation: drift 2.4s ease-in-out infinite alternate; }
+      .flock { animation: glide 16s ease-in-out -5s infinite alternate; }
+      .wings { animation: flap 4.6s ease-in-out infinite; }
+      .lead { animation-delay: -.42s; }
+      .trail { animation-delay: -1.1s; }
+      .glow { animation: gleam 4s ease-in-out infinite alternate; }
+      @keyframes sail { from { transform: translateX(-139px); } to { transform: translateX(92px); } }
+      @keyframes rock {
+        0%, 100% { transform: translateY(-2px) rotate(-2deg); }
+        50% { transform: translateY(2px) rotate(2deg); }
+      }
+      @keyframes drift { to { transform: translateY(3px); opacity: .42; } }
+      @keyframes glide {
+        0% { transform: translate(-49px, 9px); }
+        45% { transform: translate(33px, -16px); }
+        100% { transform: translate(169px, 4px); }
+      }
+      @keyframes flap {
+        0%, 30%, 100% { transform: scale(1, 1); }
+        8%, 23% { transform: scale(1.07, -.5); }
+        15% { transform: scale(.91, 1.35); }
+      }
+      @keyframes gleam { to {opacity: .5; transform: translateY(3px)} }
+    }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2=".12" y2="1">
+      <stop stop-color="#c4e9e2"/><stop offset=".47" stop-color="#f5efcb"/><stop offset=".73" stop-color="#ffcf92"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff3ab"/><stop offset="1" stop-color="#ffdf9b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sea" x2=".06" y2="1">
+      <stop stop-color="#72c3b8"/><stop offset=".54" stop-color="#429f9d"/><stop offset="1" stop-color="#26787b"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffae4d"/><stop offset="1" stop-color="#ff7951"/>
+    </linearGradient>
+    <pattern id="ripples" width="199" height="58" patternUnits="userSpaceOnUse">
+      <path d="M3 3h14m6 0h2m32 9h27m68 17h10M31 40h12m64 12h16" stroke="#fffedb" stroke-width="1.8" stroke-linecap="round"/>
+    </pattern>
+    <filter id="paper">
+      <feTurbulence type="fractalNoise" baseFrequency=".73" numOctaves="3" stitchTiles="stitch"/>
+    </filter>
+    <path id="bird" d="M-14 -4Q-5 -7 0 0Q2 -7 10 -8" fill="none" stroke="#254f50" stroke-linecap="round" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+    <g id="pine">
+      <path fill="#154e48" d="M-3 3V-30C-32-24-11-97 0-101C11-94 26-28 3-30V3Z"/>
+      <path fill="#317763" d="M-4-31C-25-30-13-94 0-101Z"/>
+    </g>
+  </defs>
+  <rect width="800" height="390" fill="url(#sky)"/>
+  <circle cx="547" cy="185" r="248" fill="url(#light)"/>
+  <circle cx="547" cy="185" r="70" fill="#fff1ad" opacity=".54"/>
+  <circle cx="547" cy="185" r="60" fill="url(#sun)"/>
+  <path fill="#fffdef" opacity=".87" d="M587 115q23-6 49-5 13-12 27-9 24-30 49-6 24-5 33 10l55-1v11ZM426 162q20-6 41-6 23-14 37-1l44 7ZM25 215l39-6q29-22 61-1l55 7Z"/>
+  <g class="flock">
+    <g transform="translate(511 92) rotate(-13) scale(1.25)"><use class="wings" href="#bird"/></g>
+    <g transform="translate(550 70) rotate(7) scale(.9)"><use class="wings lead" href="#bird"/></g>
+    <g transform="translate(467 83) scale(.75)"><use class="wings trail" href="#bird"/></g>
+  </g>
+  <path fill="#a5c6b3" d="M0 218q73-15 156 10l46 3 60-9 36 4 30-5 65 11 45 2 45 12H0ZM591 238l46-19 44 5 47-33 72-11v80H590Z"/>
+  <path fill="#679f93" d="M0 219l64 14 46-6 55 12 48-6 76 3 35 11H0ZM554 249l70-17 28 3 71-24 77-5v48Z"/>
+  <path fill="url(#sea)" d="M0 246h800v144H0z"/>
+  <path fill="url(#ripples)" opacity=".45" d="M0 246h800v144H0z"/>
+  <path class="glow" stroke="#ffe0a1" stroke-linecap="round" fill="none" stroke-width="4" d="M458 248h154m-139 7h111m-91 7h67m-45 9h76m-92 7h38m17 1h7m-76 9h86m-60 8h36m-51 12h54m-34 13h14"/>
+  <g class="boat">
+    <path class="wake" d="M371 269h21m-35 5h7m39 1h43m-33 6h17m32-12h13" stroke="#f9efc4" stroke-linecap="round" stroke-width="2.5"/>
+    <g class="hull">
+      <path fill="#fdf3cd" d="M388 253h39v-70Z"/>
+      <path fill="#fffefa" d="M434 253v-55l24 55Z"/>
+      <path fill="#153d44" d="M382 258h83l-11 9h-61Z"/>
+    </g>
+  </g>
+  <path fill="#398477" d="M0 264q82-6 170 24l86 5 35 12H0Z"/>
+  <path fill="#225c56" d="M800 182l-48 30-68 22-22 26-39 13-39 42 216 12Z"/>
+  <use href="#pine" transform="translate(737 250) scale(.81)"/><use href="#pine" transform="translate(764 247) scale(1.18)"/>
+  <g transform="translate(666 229)">
+    <path d="M-16 5l9-79H9L19 5" fill="#fffbde"/>
+    <path d="M0-74H9L19 5H3" fill="#e0c49c"/>
+    <path fill="#ed5d38" d="M-10-57H11l2 16h-25ZM-14-23h30l2 15h-34Z"/>
+    <path fill="#264945" d="M-14-79H14V-73H-14ZM-9-95H9V-79H-9Z"/>
+    <path fill="#ffb64a" d="M-5-92H5V-82H-5Z"/>
+    <path fill="#df5032" d="M-14-95 0-108 14-95Z"/>
+    <path fill="#ffefce" d="M14-12H54V5H14Z"/>
+    <path fill="#dc5630" d="M7-12 19-27H48L60-12Z"/>
+    <path fill="#163e40" d="M28-6h7V5h-7ZM42-7h6v6h-6Z"/>
+  </g>
+  <path fill="#749e5a" d="M800 215q-90 0-149 16l-26 22-24 3 49-4 41-14 51-2 58 11Z"/>
+  <path fill="#184f4b" d="M800 235l-91 22-16 27-54 17-43 20-95 21-46 48h345Z"/>
+  <path fill="#97b761" d="M800 262q-79 4-140 43l-69 16-41 27 94-29 79-11 77-11Z"/>
+  <path fill="#123f42" d="M0 286q80 3 141 38t177 37l95 29H0ZM800 284q-78 8-108 48t-95 58h203Z"/>
+  <use href="#pine" transform="translate(78 333) scale(.68)"/><use href="#pine" transform="translate(44 346) scale(.95)"/>
+  <path fill="#1a6153" d="M0 329q76-13 150 24t123 37H0Z"/>
+  <path fill="#ffcd67" d="M698 333q54-15 102 31v26h-44q-22-39-58-57ZM0 372q65-16 149 18H0Z"/>
+  <rect width="800" height="390" opacity=".105" filter="url(#paper)" style="mix-blend-mode:multiply"/>
+</svg>
