@@ -655,7 +655,7 @@ function AppContent() {
           {/* 支出表单弹窗 */}
           {showExpenseForm && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-              <div className="bg-white rounded-2xl p-6 w-11/12 max-w-md">
+              <div className="bg-white rounded-2xl p-6 w-11/12 max-h-[92dvh] overflow-y-auto overscroll-contain max-w-md">
                 <div className="flex justify-between items-center mb-6">
                   <h3 className="text-lg font-semibold text-gray-800">添加支出</h3>
                   <button 

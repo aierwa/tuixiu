@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import Sortable from 'sortablejs';
 import { useBudget } from '../contexts/BudgetContext';
 import { getCurrentDate } from '../utils/dateUtils';
 import { supabase } from '../lib/supabase';
@@ -13,7 +14,48 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(getCurrentDate());
-  const [tag, setTag] = useState(state.tags[0]?.id || '');
+  // 排序仅保存在本机，按账本和记账人隔离；新标签排在已有顺序之后。
+  const orderKey = `expense-tag-order:${state.ledger?.id}:${state.currentBookkeeper?.id ?? 'guest'}`;
+  const [order, setOrder] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(orderKey) ?? '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  const positions = new Map(order.map((id, i) => [id, i]));
+  const position = (id: string) => positions.get(id) ?? order.length;
+  const tags = [...state.tags].sort((a, b) => position(a.id) - position(b.id));
+  const [tag, setTag] = useState(tags[0]?.id || '');
+  const quickNotes = tags.find(t => t.id === tag)?.quick_notes ?? [];
+  const grid = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const sortable = Sortable.create(grid.current!, {
+      delay: 350,
+      touchStartThreshold: 5,
+      forceFallback: true,
+      fallbackTolerance: 4,
+      animation: 160,
+      chosenClass: 'shadow-lg',
+      ghostClass: 'opacity-40',
+      onEnd({ item, from, oldIndex, newIndex }) {
+        if (oldIndex === undefined || oldIndex === newIndex) return;
+        const ids = sortable.toArray();
+        // 先恢复拖动前的 DOM，再由 React 按新顺序渲染。
+        item.remove();
+        from.insertBefore(item, from.children[oldIndex] ?? null);
+        setOrder(ids);
+        try {
+          localStorage.setItem(orderKey, JSON.stringify(ids));
+        } catch {
+          alert('当前浏览器无法保存标签顺序');
+        }
+      }
+    });
+    return () => sortable.destroy();
+  }, [orderKey]);
   const [outsideBudget, setOutsideBudget] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [frequencyRecords, setFrequencyRecords] = useState<FrequencyRecord[]>([]);
@@ -77,7 +119,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
       setAmount('');
       setNote('');
       setDate(getCurrentDate());
-      setTag(state.tags[0]?.id || '');
+      setTag(tags[0]?.id || '');
       setOutsideBudget(false);
       onClose();
     } catch (error) {
@@ -176,20 +218,32 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onClose }) => {
           rows={1}
           className="w-full min-h-[1.75rem] max-h-16 px-2 py-1 text-xs leading-tight border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none placeholder:text-gray-400 overflow-y-auto"
         />
+        {quickNotes.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+            {quickNotes.map(text => (
+              <button key={text} type="button" onClick={() => setNote(text)}
+                className={`rounded-full px-3 py-1.5 text-xs break-all ${note === text ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700'}`}>
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">
           标签
         </label>
-        <div className="grid grid-cols-3 gap-1.5">
-          {state.tags.map((t) => (
+        <div ref={grid} className="grid grid-cols-3 gap-1.5 select-none" onContextMenu={e => e.preventDefault()}>
+          {tags.map((t) => (
             <button
               key={t.id}
+              data-id={t.id}
+              aria-pressed={tag === t.id}
               type="button"
               onClick={() => setTag(t.id)}
-              className={`min-h-0 min-w-0 px-2 py-1.5 rounded-lg text-sm transition-all duration-300 border-2 ${tag === t.id ? 'border-indigo-500' : 'border-transparent'}`}
-              style={{ backgroundColor: t.color }}
+              className={`min-h-0 min-w-0 px-2 py-1.5 rounded-lg text-sm transition-colors border-2 ${tag === t.id ? 'border-indigo-500' : 'border-transparent'}`}
+              style={{ backgroundColor: t.color, WebkitTouchCallout: 'none' }}
             >
               <span className="block truncate text-center leading-tight">{t.name}</span>
             </button>

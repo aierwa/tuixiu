@@ -37,6 +37,7 @@ export interface Tag {
   ledger_id?: string;              // 账本ID
   name: string;                    // 标签名称
   color: string;                   // 标签颜色
+  quick_notes?: string[];           // 账本共享的快速备注
 }
 
 // 账本数据接口

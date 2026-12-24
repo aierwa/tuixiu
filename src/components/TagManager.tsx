@@ -7,7 +7,7 @@ interface TagFormData {
   color: string;
 }
 
-// 10种柔和的默认颜色（稍微加深）
+// 标签底色搭配深色文字，保留原有色板的顺序。
 const defaultColors = [
   '#FFCDD2', // 浅粉色（加深）
   '#B2EBF2', // 浅青色（加深）
@@ -18,7 +18,17 @@ const defaultColors = [
   '#FFF9C4', // 浅黄色（加深）
   '#CFD8DC', // 浅灰色（加深）
   '#FFAB91', // 浅珊瑚色（加深）
-  '#A5D6A7'  // 浅薄荷色（加深）
+  '#A5D6A7', // 浅薄荷色（加深）
+  '#F5ACCB', // 玫瑰粉
+  '#96D9BD', // 海沫绿
+  '#D8EA94', // 青柠黄
+  '#FFD477', // 蜂蜜金
+  '#B5BEF5', // 长春花蓝
+  '#E5C3AA', // 奶茶棕
+  '#93CCEB', // 晴空蓝
+  '#C6B0EF', // 藤紫
+  '#EBA9A1', // 陶土红
+  '#C5CCAA'  // 鼠尾草绿
 ];
 
 const TagManager: React.FC = () => {
@@ -30,6 +40,16 @@ const TagManager: React.FC = () => {
     color: defaultColors[0]
   });
 
+  const [notes, setNotes] = useState<string[]>([]);
+  const [draft, setDraft] = useState('');
+  // 直接保存标签时，也收下输入框中尚未点加号的备注。
+  const nextNotes = draft.trim() && !notes.includes(draft.trim()) ? [...notes, draft.trim()] : notes;
+
+  const addNote = () => {
+    setNotes(nextNotes);
+    setDraft('');
+  };
+
   // 处理添加标签
   const handleAddTag = async () => {
     if (formData.name.trim() && state.ledger) {
@@ -40,7 +60,8 @@ const TagManager: React.FC = () => {
           .insert({
             ledger_id: state.ledger.id,
             name: formData.name.trim(),
-            color: formData.color
+            color: formData.color,
+            ...(nextNotes.length > 0 && { quick_notes: nextNotes })
           })
           .select()
           .single();
@@ -54,8 +75,7 @@ const TagManager: React.FC = () => {
           type: 'ADD_TAG',
           payload: data
         });
-        setFormData({ name: '', color: defaultColors[0] });
-        setIsAdding(false);
+        cancelAction();
       } catch (error) {
         console.error('添加标签失败:', error);
         alert('添加标签失败，请重试');
@@ -68,13 +88,19 @@ const TagManager: React.FC = () => {
     if (editingTag && formData.name.trim()) {
       try {
         // 提交到Supabase
-        const { error } = await supabase
+        // 只在备注有变化时写入，避免改名称或颜色时覆盖其他人的备注。
+        const original = state.tags.find(t => t.id === editingTag)?.quick_notes ?? [];
+        const notesChanged = original.length !== nextNotes.length || original.some((text, i) => text !== nextNotes[i]);
+        const { data, error } = await supabase
           .from('tags')
           .update({
             name: formData.name.trim(),
-            color: formData.color
+            color: formData.color,
+            ...(notesChanged && { quick_notes: nextNotes })
           })
-          .eq('id', editingTag);
+          .eq('id', editingTag)
+          .select()
+          .single();
 
         if (error) {
           throw error;
@@ -83,15 +109,9 @@ const TagManager: React.FC = () => {
         // 提交到本地状态
         dispatch({
           type: 'UPDATE_TAG',
-          payload: {
-            id: editingTag,
-            name: formData.name.trim(),
-            color: formData.color,
-            ledger_id: state.ledger?.id
-          }
+          payload: data
         });
-        setFormData({ name: '', color: defaultColors[0] });
-        setEditingTag(null);
+        cancelAction();
       } catch (error) {
         console.error('编辑标签失败:', error);
         alert('编辑标签失败，请重试');
@@ -127,12 +147,17 @@ const TagManager: React.FC = () => {
     const tag = state.tags.find(t => t.id === id);
     if (tag) {
       setFormData({ name: tag.name, color: tag.color });
+      setNotes(tag.quick_notes ?? []);
+      setDraft('');
+      setIsAdding(false);
       setEditingTag(id);
     }
   };
 
   // 取消添加/编辑
   const cancelAction = () => {
+    setNotes([]);
+    setDraft('');
     setFormData({ name: '', color: defaultColors[0] });
     setIsAdding(false);
     setEditingTag(null);
@@ -200,13 +225,45 @@ const TagManager: React.FC = () => {
                 {defaultColors.map((color) => (
                   <button
                     key={color}
+                    aria-label={`标签颜色 ${color}`}
+                    aria-pressed={formData.color === color}
                     type="button"
                     onClick={() => setFormData({ ...formData, color })}
                     className={`w-full h-10 rounded-lg cursor-pointer transition-all duration-300 ${formData.color === color ? 'ring-2 ring-blue-500' : ''}`}
                     style={{ backgroundColor: color }}
-                  />
+                  >
+                    {formData.color === color && <span aria-hidden="true" className="text-slate-800">✓</span>}
+                  </button>
                 ))}
               </div>
+            </div>
+            <div>
+              <label htmlFor="quick-note" className="block text-sm font-medium text-gray-700 mb-1">快速备注</label>
+              <div className="flex gap-2">
+                <input id="quick-note" placeholder="输入一条，如衣服" maxLength={500}
+                  className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 focus:outline-indigo-400"
+                  value={draft} onChange={e => setDraft(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      addNote();
+                    }
+                  }} />
+                <button type="button" aria-label="添加快速备注" disabled={!draft.trim()}
+                  className="rounded-lg bg-blue-100 text-blue-700 text-xl w-11 disabled:opacity-50"
+                  onClick={addNote}>+</button>
+              </div>
+              {notes.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {notes.map(text => (
+                    <button key={text} type="button" aria-label={`移除备注 ${text}`}
+                      className="rounded-full px-3 py-1.5 text-sm break-all" style={{ backgroundColor: formData.color }}
+                      onClick={() => setNotes(notes.filter(item => item !== text))}>
+                      {text} <span aria-hidden="true">×</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="flex gap-2">
               <button

@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS tags (
   ledger_id UUID REFERENCES ledgers(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   color TEXT NOT NULL DEFAULT '#3b82f6',
+  quick_notes TEXT[] NOT NULL DEFAULT '{}',
   created_at TIMESTAMP DEFAULT NOW()
 );
 
