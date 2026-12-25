@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { Expense, Tag } from '../types';
 
 // 金额统一使用等宽数字，小号货币符号便于比较。
@@ -37,21 +37,22 @@ export function Sheet({ title, onClose, children, back }: {
   );
 }
 
-export function ExpenseRow({ item, tags, rank, onDelete }: {
-  item: Expense; tags: Tag[]; rank?: number; onDelete?: () => void;
-}) {
-  const color = tags.find(tag => tag.name === item.tag)?.color ?? '#dce4e5';
+export function ExpenseTag({ name, tags }: { name: string; tags: Tag[] }) {
+  const color = tags.find(tag => tag.name === name)?.color ?? '#dce4e5';
+  return <span className="tag-label" style={{ background: `color-mix(in srgb, ${color} 55%, white)` }}>{name}</span>;
+}
+
+export function ExpenseRow({ item, tags, rank }: { item: Expense; tags: Tag[]; rank: number }) {
   return (
     <div className="record">
-      {rank && <span className={`rank ${rank <= 3 ? 'top' : ''}`}>{rank}</span>}
+      <span className={`rank ${rank <= 3 ? 'top' : ''}`}>{rank}</span>
       <div className="min-w-0 flex-1">
         <div className="row">
-          <span className="tag-label" style={{ background: `color-mix(in srgb, ${color} 55%, white)` }}>{item.tag}</span>
+          <ExpenseTag name={item.tag} tags={tags} />
           <Money value={item.amount} />
         </div>
         <p>{[item.date, item.bookkeeper_name, item.outside_budget && '预算外', item.description?.trim()].filter(Boolean).join(' · ')}</p>
       </div>
-      {onDelete && <button className="icon danger" onClick={onDelete} aria-label={`删除${item.tag}支出`}><Trash2 /></button>}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { eachDayOfInterval, format, parseISO } from 'date-fns';
 import type { Expense, Tag } from '../types';
 
 import { ChevronLeft, ListOrdered } from 'lucide-react';
+import DayRecords from './DayRecords';
 import { ExpenseRow, Money, Sheet } from './Interface';
 
 interface Props {
@@ -22,12 +23,13 @@ export default function ExpenseDetails({ category, tags, expenses, startDate, en
   const [selected, setSelected] = useState<number>();
 
   // 图表补齐没有消费的日期，排名则保留每笔原始记录。
-  const { days, total, peak, ranked } = useMemo(() => {
+  const { days, total, outside, peak, ranked } = useMemo(() => {
     const amounts = new Map<string, number>();
-    let total = 0;
+    let total = 0, outside = 0;
     for (const item of expenses) {
       amounts.set(item.date, (amounts.get(item.date) ?? 0) + item.amount);
       total += item.amount;
+      if (item.outside_budget) outside += item.amount;
     }
     const days = eachDayOfInterval({ start: parseISO(startDate), end: parseISO(endDate) }).map(day => {
       const date = format(day, 'yyyy-MM-dd');
@@ -35,7 +37,7 @@ export default function ExpenseDetails({ category, tags, expenses, startDate, en
     });
     const peak = days.reduce((best, day, i) => day.amount > days[best].amount ? i : best, 0);
     const ranked = [...expenses].sort((a, b) => b.amount - a.amount || b.date.localeCompare(a.date));
-    return { days, total, peak, ranked };
+    return { days, total, outside, peak, ranked };
   }, [expenses, startDate, endDate]);
 
   const active = selected ?? peak;
@@ -53,7 +55,10 @@ export default function ExpenseDetails({ category, tags, expenses, startDate, en
       }}><ChevronLeft /></button>}>
         {view === 'chart' ? (
           <>
-            <div className="text-3xl font-bold tracking-tight"><Money value={total} /></div>
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <span className="text-3xl font-bold tracking-tight"><Money value={total} /></span>
+              {outside > 0 && <span className="subtle">含预算外 <Money value={outside} /></span>}
+            </div>
             <div className="text-sm text-slate-500 mt-1 mb-5">{startDate} 至 {endDate} · {expenses.length} 笔</div>
             <div className="bg-[#eef6f1] rounded-2xl p-4">
               <div className="flex justify-between items-center text-sm">
@@ -109,9 +114,11 @@ export default function ExpenseDetails({ category, tags, expenses, startDate, en
                 金额从高到低 ↓
               </div>
             )}
-            {records.slice(0, limit).map((item, i) => (
-              <ExpenseRow key={item.id} item={item} tags={tags} rank={i + 1} />
-            ))}
+            {view === 'day' ? (
+              <DayRecords records={records.slice(0, limit)} ranked />
+            ) : (
+              records.slice(0, limit).map((item, i) => <ExpenseRow key={item.id} item={item} tags={tags} rank={i + 1} />)
+            )}
             {limit < records.length && <button className="secondary w-full mt-3" onClick={() => setLimit(limit + pageSize)}>加载更多</button>}
           </>
         )}

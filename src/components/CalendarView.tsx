@@ -4,7 +4,8 @@ import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMont
 import { useBudget } from '../contexts/BudgetContext';
 import { getCurrentDate } from '../utils/dateUtils';
 import { supabase } from '../lib/supabase';
-import { ExpenseRow, Money, Sheet } from './Interface';
+import DayRecords from './DayRecords';
+import { Money, Sheet } from './Interface';
 
 export default function CalendarView({ onAdd }: { onAdd: (date: string) => void }) {
   const { state, dispatch } = useBudget();
@@ -55,7 +56,7 @@ export default function CalendarView({ onAdd }: { onAdd: (date: string) => void 
       {selected && <Sheet title={format(parseISO(selected), 'M 月 d 日支出')} onClose={() => setSelected('')}>
         <div className="row subtle">共 {records.length} 笔<Money value={totals.get(selected) ?? 0} /></div>
         {records.length === 0 && <p className="empty">这天还没有支出</p>}
-        {records.map(item => <ExpenseRow key={item.id} item={item} tags={state.tags} onDelete={() => remove(item.id)} />)}
+        <DayRecords records={records} onDelete={remove} />
         <button className="primary mt-4" onClick={() => { onAdd(selected); setSelected(''); }}>
           <Plus size={18} />{today === selected ? '记一笔' : `记在 ${format(parseISO(selected), 'M 月 d 日')}`}
         </button>

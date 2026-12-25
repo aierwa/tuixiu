@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { endOfMonth, format, parseISO, subMonths } from 'date-fns';
-import { ArrowUpRight, CalendarRange, ChevronRight, ReceiptText } from 'lucide-react';
+import { ArrowUpRight, CalendarRange, ReceiptText } from 'lucide-react';
 import { useBudget } from '../contexts/BudgetContext';
+import ExpensePie from './ExpensePie';
 import ExpenseDetails from './ExpenseDetails';
 import { Money } from './Interface';
 import { formatMonth, formatDate } from '../utils/dateUtils';
@@ -31,15 +32,12 @@ export default function ExpenseList() {
     }
     groups.set(e.tag, group);
   }
-  const categories = [...groups].sort((a, b) => b[1].amount - a[1].amount).map(([tag, group]) => ({
-    tag, ...group, color: state.tags.find(t => t.name === tag)?.color ?? '#bdcbd1',
-    percent: total ? group.amount / total * 100 : 0
-  }));
-  let offset = 0;
-  const slices = categories.map(c => {
-    const start = offset;
-    offset += c.percent;
-    return `${c.color} ${start}% ${offset}%`;
+  const categories = [...groups].sort((a, b) => b[1].amount - a[1].amount).map(([tag, group]) => {
+    const percent = total ? group.amount / total * 100 : 0;
+    return {
+      tag, ...group, color: state.tags.find(t => t.name === tag)?.color ?? '#bdcbd1', percent,
+      share: percent > 0 && percent < 1 ? '<1%' : Math.round(percent) + '%'
+    };
   });
 
   return (
@@ -66,30 +64,29 @@ export default function ExpenseList() {
               }} />
             </label>
           </div>
-          <button className="summary" disabled={!expenses.length} onClick={() => setSelection(null)}>
-            <span>总支出 <ArrowUpRight size={16} /></span>
-            <Money value={total} />
-            <span className="summary-info">{outside ? <>含预算外 <Money value={outside} /></> : expenses.length ? '全部计入预算' : '暂无记录'}</span>
-            <span className="donut" style={{ background: slices.length ? `conic-gradient(${slices.join(',')})` : '#527872' }}>
-              <span>{expenses.length} 笔</span>
-            </span>
-          </button>
-        </div>
-        <section className="panel categories">
-          <div className="row"><h2>支出去向</h2><small className="subtle">{categories.length} 个分类</small></div>
-          {!expenses.length && <div className="empty"><ReceiptText />这段时间还没有支出</div>}
-          {categories.map(c => (
-            <button className="category" key={c.tag} onClick={() => setSelection(c.tag)}>
-              <span className="row">
-                <span className="tag-label" style={{ backgroundColor: `color-mix(in srgb, ${c.color} 50%, white)` }}>{c.tag}</span>
-                <span className="subtle">{Math.round(c.percent)}%</span>
-                <Money value={c.amount} /><ChevronRight size={16} />
-              </span>
-              <span className="track"><span style={{ width: c.percent + '%', background: c.color }} /></span>
-              {c.outside > 0 && <span className="subtle">含预算外 <Money value={c.outside} /></span>}
+          {expenses.length > 0 && <div className="pie-chart">
+            <ExpensePie key={start + end} categories={categories} />
+            <button className="summary" onClick={() => setSelection(null)}>
+              <span className="summary-label">总支出 · {expenses.length} 笔 <ArrowUpRight size={13} /></span>
+              <Money value={total} />
+              <span className="summary-info">{outside ? <>预算外 <Money value={outside} /></> : '全部计入预算'}</span>
             </button>
-          ))}
-        </section>
+          </div>}
+        </div>
+        {expenses.length ? (
+          <div className="pie-key">
+            {categories.map(c => (
+              <button key={c.tag} style={{ '--tile': c.color } as CSSProperties} onClick={() => setSelection(c.tag)}
+                title={c.tag + (c.outside ? ' · 含预算外 ¥' + c.outside.toFixed(2) : '')}>
+                <span className="pie-label">{c.tag}</span>
+                <span className="pie-share">{c.share}</span>
+                <Money value={c.amount} />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="panel empty"><ReceiptText />这段时间还没有支出</div>
+        )}
       </div>
       {selection !== undefined && <ExpenseDetails category={selection} tags={state.tags}
         expenses={selection === null ? expenses : expenses.filter(item => item.tag === selection)}
