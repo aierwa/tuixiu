@@ -88,9 +88,6 @@ h2 { display: flex; gap: 9px; align-items: center; font-weight: 700; font-size: 
 .dates small .expense-currency { margin-right: 0; }
 .dates .today { background: var(--ink); color: white; }
 .dates .today small { color: #ffda94; }
-.today-total { margin-top: 14px; border-radius: 13px; padding: 12px 15px; background: #eff6f1; font-size: 14px; }
-.today-total > span:first-child { display: flex; gap: 7px; align-items: center; }
-.today-total > .money { margin-left: auto; font-weight: 650; }
 .record + .record { border-top: 1px solid var(--line); }
 .record { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
 .record .money, .day-line .money { font-size: 17px; font-weight: 670; letter-spacing: -.025em; }
@@ -155,81 +152,46 @@ h2 { display: flex; gap: 9px; align-items: center; font-weight: 700; font-size: 
 .period input, .date-picker input { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0; }
 .period input::-webkit-calendar-picker-indicator, .date-picker input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
 .period label:focus-within, .date-picker:focus-within { outline: 2px solid var(--green); }
-/* 分离式扇区与圆心总额共用一个坐标系，图例保留所有分类的完整点击区域。 */
-.pie-chart { position: relative; container-type: inline-size; }
-.expense-pie {
-  display: block;
-  width: 100%;
-  overflow: visible;
-  pointer-events: none;
-  filter: drop-shadow(1px 3px 2px #1c1a2926) drop-shadow(7px 10px 8px #2e29363b);
-  animation: arrive .32s ease-out;
-}
-.pie-side { fill: color-mix(in srgb, var(--tile) 68%, #292437); }
-.pie-face { fill: var(--tile); }
-.pie-name { fill: #334450; font-weight: 500; }
-.pie-amount { fill: #213343; font-weight: 670; letter-spacing: -.025em; }
 .summary {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  translate: -50% -50%;
-  width: 38%;
-  aspect-ratio: 1 / .8;
-  border-radius: 50%;
+  border-radius: 18px;
+  padding: 13px 16px;
+  min-height: 72px;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 1cqw;
-  color: white;
-  background: radial-gradient(ellipse at 15% 5%, #33655e, #1a4641 74%, #163c38);
-  box-shadow: inset 0 1.5px 1px #ffffff52, inset -1px -1px 1px #0d292999, 0 6px #0c2b2d, 1px 9px 8px #0e232e70;
-}
-.summary-label, .summary-info { display: flex; align-items: center; gap: 3px; font-size: 3.15cqw; color: #dbefe6; }
-.summary-info { font-size: 2.85cqw; }
-.summary > .money { font-size: 5.5cqw; font-weight: 680; letter-spacing: -.04em; font-variant-numeric: normal; }
-.summary:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px #0d332f; }
-.analysis .empty { width: 100%; margin: 0; padding: 48px 16px; }
-.pie-key {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 12px;
-  padding: 4px 10px;
-  border-radius: 20px;
-  background: white;
-  box-shadow: 0 5px 12px #1a322708;
-}
-.pie-key button {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 9px;
-  padding: 13px 9px;
+  justify-content: space-between;
+  gap: 8px 14px;
   text-align: left;
+  color: white;
+  background: linear-gradient(115deg, #214d47, #153b39);
+  box-shadow: 0 4px 14px #17382b10;
 }
-.pie-key button:nth-child(n+3) { border-top: 1px solid var(--line); }
-.pie-key button:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.pie-key button::before {
-  content: '';
-  grid-row: 1 / 3;
-  width: 6px;
-  height: 82%;
-  background: var(--tile);
-  border-radius: 4px;
-  box-shadow: 0 2px color-mix(in srgb, var(--tile) 72%, #293635);
+.summary-meta { display: grid; gap: 3px; }
+.summary-label, .summary-info { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #dbefe6; }
+.summary-info { font-size: 12px; }
+.summary > .money { font-size: clamp(23px, 6.8vw, 32px); font-weight: 680; letter-spacing: -.04em; font-variant-numeric: normal; margin-left: auto; }
+.analysis .empty { width: 100%; margin: 0; padding: 48px 16px; }
+/* 每行的色块按占总额的真实比例填充，浅底延续分类专属色。 */
+.expense-categories {
+  display: grid;
+  gap: 6px;
 }
-.pie-label { font-size: 14px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-.pie-share { color: var(--muted); font-size: 12px; }
-.pie-key .money { grid-column: 2 / 4; font-weight: 650; font-size: 17px; letter-spacing: -.025em; }
-@supports (color: oklch(from red l c h)) {
-  /* 字色沿用扇区的色相，金额比分类名深一档。 */
-  .pie-name { fill: oklch(from var(--tile) 36% .075 h); }
-  .pie-amount { fill: oklch(from var(--tile) 31% .08 h); }
-  .pie-side { fill: oklch(from var(--tile) calc(l - .23) calc(c * 2.1) h); }
-  .pie-face { fill: oklch(from var(--tile) calc(l - .055) min(.165, c * 1.8) h); }
-  .pie-key button::before { background: oklch(from var(--tile) calc(l - .055) min(.165, c * 1.8) h); }
+.expense-categories button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3em minmax(7em, max-content) 14px;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  text-align: left;
+  background-color: white;
+  background-image: linear-gradient(to right, var(--tile) var(--share), color-mix(in srgb, var(--tile) 13%, white) var(--share));
 }
+.category-label { font-size: 14px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.category-share { color: #526964; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.expense-categories .money { font-weight: 650; font-size: 16px; text-align: right; letter-spacing: -.025em; }
+.expense-categories svg { color: var(--muted); }
 
 /* 标签、设置和表单 */
 .tag-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
@@ -284,7 +246,7 @@ button.notice:not(:disabled):active { transform: translateX(-50%); }
   .primary:not(:disabled):hover { background: var(--green); }
   .tag-cards button:hover, .budget:hover { box-shadow: 0 9px 28px #25483712; transform: translateY(-2px); }
   .summary:hover { filter: brightness(1.05); }
-  .pie-key button:hover { background: var(--paper); }
+  .expense-categories button:hover { box-shadow: inset 0 0 0 1px #163b3920; }
 }
 @media (max-width: 930px) {
   .app { padding-inline: 22px; }
@@ -311,16 +273,12 @@ button.notice:not(:disabled):active { transform: translateX(-50%); }
   .dates { gap: 1px; }
   .dates small { font-size: 10px; }
   .week { margin: 12px 0 6px; }
-  .today-total { margin-top: 12px; }
   .panel { border-radius: 20px; }
   .page-title { margin: 7px 2px 16px; }
   h1 { font-size: 22px; }
   .switches button { padding: 7px 11px; font-size: 13px; }
   .analysis-grid .stack { gap: 12px; }
-  .pie-key { padding: 3px 6px; column-gap: 10px; }
-  .pie-key button { padding: 8px 9px; column-gap: 7px; }
-  .pie-label { font-size: 13px; }
-  .pie-key .money { font-size: 15px; }
+  .expense-categories button { padding-inline: 10px; column-gap: 6px; }
   .period { padding-block: 4px; }
   .tag-cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px; }
   .tag-cards button { padding: 17px 15px; border-radius: 16px; }

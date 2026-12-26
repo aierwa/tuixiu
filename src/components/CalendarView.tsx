@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight, Plus, ReceiptText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Plus } from 'lucide-react';
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from 'date-fns';
 import { useBudget } from '../contexts/BudgetContext';
 import { getCurrentDate } from '../utils/dateUtils';
@@ -48,9 +48,6 @@ export default function CalendarView({ onAdd }: { onAdd: (date: string) => void 
             </button>;
           })}
         </div>
-        <button className="today-total row" onClick={() => setSelected(today)}>
-          <span><ReceiptText size={17} />今日支出</span><Money value={totals.get(today) ?? 0} /><ChevronRight size={16} />
-        </button>
       </section>
 
       {selected && <Sheet title={format(parseISO(selected), 'M 月 d 日支出')} onClose={() => setSelected('')}>

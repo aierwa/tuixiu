@@ -1,8 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { endOfMonth, format, parseISO, subMonths } from 'date-fns';
-import { ArrowUpRight, CalendarRange, ReceiptText } from 'lucide-react';
+import { ArrowUpRight, CalendarRange, ChevronRight, ReceiptText } from 'lucide-react';
 import { useBudget } from '../contexts/BudgetContext';
-import ExpensePie from './ExpensePie';
 import ExpenseDetails from './ExpenseDetails';
 import { Money } from './Interface';
 import { formatMonth, formatDate } from '../utils/dateUtils';
@@ -64,23 +63,23 @@ export default function ExpenseList() {
               }} />
             </label>
           </div>
-          {expenses.length > 0 && <div className="pie-chart">
-            <ExpensePie key={start + end} categories={categories} />
-            <button className="summary" onClick={() => setSelection(null)}>
+          <button className="summary" disabled={!expenses.length} onClick={() => setSelection(null)}>
+            <span className="summary-meta">
               <span className="summary-label">总支出 · {expenses.length} 笔 <ArrowUpRight size={13} /></span>
-              <Money value={total} />
-              <span className="summary-info">{outside ? <>预算外 <Money value={outside} /></> : '全部计入预算'}</span>
-            </button>
-          </div>}
+              <span className="summary-info">{outside ? <>预算外 <Money value={outside} /></> : expenses.length ? '全部计入预算' : '暂无记录'}</span>
+            </span>
+            <Money value={total} />
+          </button>
         </div>
         {expenses.length ? (
-          <div className="pie-key">
+          <div className="expense-categories">
             {categories.map(c => (
-              <button key={c.tag} style={{ '--tile': c.color } as CSSProperties} onClick={() => setSelection(c.tag)}
+              <button key={c.tag} style={{ '--tile': c.color, '--share': c.percent + '%' } as CSSProperties} onClick={() => setSelection(c.tag)}
                 title={c.tag + (c.outside ? ' · 含预算外 ¥' + c.outside.toFixed(2) : '')}>
-                <span className="pie-label">{c.tag}</span>
-                <span className="pie-share">{c.share}</span>
+                <span className="category-label">{c.tag}</span>
+                <span className="category-share">{c.share}</span>
                 <Money value={c.amount} />
+                <ChevronRight size={14} aria-hidden="true" />
               </button>
             ))}
           </div>
